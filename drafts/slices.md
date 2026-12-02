@@ -15,6 +15,7 @@ Base TCI numbers these slices as transceivers (`trx`), as ExpertSDR does, and so
 ## 2. On the wire
 
 - **Base clients too.** A server whose radio has N slices says `trx_count:N` to every client, base or TCI-X, and they take indices 0 to N−1.
+- **N is fixed at start.** A server chooses N when it starts and doesn't change it while clients are connected: base clients read `trx_count` once. (A FlexRadio's slices are also limited by its licence and taken by other clients such as SmartSDR, so its server chooses N with that in mind.) The Hermes Lite 2 server uses N = 8, and a later HL2 firmware may allow 12.
 - **A slice** takes the same commands as trx 0, with its own index: it tunes (`vfo`, `dds`, `if`), has its own mode, filter and the rest of trx 0's receive settings, and its own audio (`audio_start:<trx>`, RX_AUDIO blocks with `receiver` = the index).
 - **One transmitter.** Keying index K (`trx:<K>,true`, `tune:<K>,true`) makes slice K the one the transmitter uses, if it isn't already (a FlexRadio's TX slice), and transmits on its frequency, with its mode and transmit settings. B14 applies across all the slices: while one client owns TX, a key-up on any index from another client is refused with `busy`. A slice that can't transmit says so (§3).
 - **Shared and lasting.** A slice is the radio's state, not the connection's. Two clients choosing the same index share that slice, as two clients share trx 0 today, and it stays as it was left after its last client goes. (The exception is a port where each connection has a transceiver of its own, §6.)
@@ -73,5 +74,4 @@ A base client (WSJT-X choosing RX2) sees `trx_count:2`, uses trx 1 and never hea
 ## 8. Open points
 
 - **New names for the main document.** `rx_waiting`, the `waiting` error code and `cap:tx_own` (§6) go into §5 when this draft does.
-- **How many fixed slices:** whether a server may open and close fixed slices (§2) while clients are connected (it would send `trx_count` again), or only at start. A FlexRadio's slices are also limited by its licence and by other clients (SmartSDR) using them.
-- **Split across slices:** receiving on one index and transmitting on another, as ExpertSDR's "RX2 to TX" does, is not covered.
+- **Split across slices:** receiving on one index and transmitting on another, as ExpertSDR's "RX2 to TX" does, is left out for now: each transceiver's own VFO A and B with `split_enable` covers what WSJT-X and loggers ask for. It can be added later if a client needs it.
