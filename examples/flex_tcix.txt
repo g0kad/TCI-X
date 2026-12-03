@@ -40,6 +40,7 @@ cap:support,r,info,bench-verified
 cap:spectrum,rw,info,dbm,2000,30
 cap:spectrum_span,rw,range,5000,7372800,1,hz
 cap:spectrum_center,rw,range,30000,54000000,1,hz
+cap:spectrum_mode,rw,enum,still,center
 cap:spectrum_edges,r,info
 cap:agc_mode,rw,enum,off,slow,med,fast
 cap:rx_nb_enable,rw,bool

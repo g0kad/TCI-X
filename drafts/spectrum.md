@@ -1,6 +1,6 @@
 # TCI-X draft: spectrum (panadapter) stream
 
-*Draft, not part of TCI-X 1.0. First written 6 Oct 2026. The reference server implements it for FlexRadio 6000/8000 (`spectrum_enable`, `spectrum_span`, `spectrum_center`, `spectrum_edges`, the `0x100` frames, and `cap:spectrum_edges,r,info`), and for the Icom scope radios from Icom's CI-V reference (not yet tried on a radio). `spectrum_ref`, `spectrum_speed` and `spectrum_hold` are built for the IC-705 (8 Oct 2026); `spectrum_mode` is not built yet. Comments are welcome before this goes into a minor version.*
+*Draft, not part of TCI-X 1.0. First written 6 Oct 2026. The reference server implements it for FlexRadio 6000/8000 (`spectrum_enable`, `spectrum_span`, `spectrum_center`, `spectrum_edges`, the `0x100` frames, and `cap:spectrum_edges,r,info`), and for the Icom scope radios from Icom's CI-V reference (not yet tried on a radio). `spectrum_ref`, `spectrum_speed` and `spectrum_hold` are built for the IC-705 (8 Oct 2026); `spectrum_mode` is built for the FlexRadio (`still` and `center`, 3 Dec 2026); `fixed` is not built. Comments are welcome before this goes into a minor version.*
 
 ## 1. What radios offer
 
@@ -41,7 +41,7 @@ cap:spectrum,rw,info,<unit>,<max_points>,<max_rate>;
 cap:spectrum_span,rw,enum,<span_hz>,<span_hz>,…;        (radios with fixed spans)
 cap:spectrum_span,rw,range,<min_hz>,<max_hz>,<step_hz>;  (radios with any span)
 cap:spectrum_center,rw,range,<lo>,<hi>,1,hz;             (only where the view can move without retuning)
-cap:spectrum_mode,rw,enum,center,fixed;                  (only where the radio has both)
+cap:spectrum_mode,rw,enum,<mode>,…;                     (center, still, fixed: only where there is a choice, §3.4)
 cap:spectrum_ref,rw,range,<min_db>,<max_db>,<step_db>;   (only where adjustable)
 cap:spectrum_speed,rw,enum,fast,mid,slow;                (the radio's sweep speed, where it has one)
 cap:spectrum_hold,rw,bool;                               (freeze the display, where the radio can)
@@ -56,7 +56,7 @@ cap:spectrum_edges,r,info;
 |---|---|---|
 | `spectrum_enable` | `spectrum_enable:<trx>,<bool>[,<points>,<rate>];` | Per connection. Starts or stops this client's stream. Points and rate are clamped to the manifest's maximums, and the echo gives the values in use. |
 | `spectrum_span` | `spectrum_span:<trx>,<hz>;` | Radio state. In centre mode the span is centred on the VFO. |
-| `spectrum_mode` | `spectrum_mode:<trx>,center\|fixed;` | Radio state, where the radio has both. |
+| `spectrum_mode` | `spectrum_mode:<trx>,center\|still\|fixed;` | Radio state, where there is a choice: `center` follows every tune, `still` keeps the view until the receiver nears an edge (§3.4), `fixed` keeps the edges set. |
 | `spectrum_center` | `spectrum_center:<trx>,<hz>;` | Radio state: moves the view without retuning (a drag on the panadapter). Pushed with `spectrum_edges`. |
 | `spectrum_edges` | `spectrum_edges:<trx>,<low_hz>,<high_hz>;` | Pushed whenever the displayed range changes (tuning in centre mode, a span change). Writable in fixed mode only. |
 | `spectrum_ref` | `spectrum_ref:<trx>,<db>;` | Radio state, where adjustable: the scope's reference level, in dB with one decimal (the IC-705: −20.0 to +20.0 in 0.5 dB steps). |
@@ -86,6 +86,13 @@ A new stream type in the base TCI stream header, from a range reserved for TCI-X
 | `data` | the points, lowest frequency first |
 
 The client draws both the spectrum trace and the waterfall from these rows.
+
+
+### 3.4 Still mode
+
+`spectrum_mode:<trx>,still;` keeps the view where it is while the receiver moves across its middle 80 %. When the receiver crosses into an outer 10 % of the view, or is put outside it altogether (a band change, a typed frequency, a memory), the server centres the view on the receiver again and pushes `spectrum_edges`. A `spectrum_center` from a client sets a new view by hand, and the rule carries on from it. The rule applies to the receiver that is being tuned: on a radio with a second receiver, whichever of them moved. For a shared radio the view is the controlling client's (§4.4 of the main document); watchers see the same edges. A server offers `still` where it can move the view itself (a FlexRadio's panadapter; an SDR whose capture is wider than its view), with `center` beside it so a client can choose; which is in force at connect is the server's.
+
+Added 3 Dec 2026 for a contest station searching a band for stations to answer: the waterfall stays still between stations.
 
 ## 4. Spots
 
