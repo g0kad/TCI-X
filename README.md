@@ -30,6 +30,7 @@ TCI is a good transport: one WebSocket carrying text commands and binary audio, 
 | [drafts/second-receiver.md](drafts/second-receiver.md) | Draft: a receive-only second receiver as trx 1, for TCI-X clients. |
 | [drafts/slices.md](drafts/slices.md) | Draft: several slices (receivers) in one radio with one transmitter, by trx index, for base clients too. |
 | [drafts/ptt-device.md](drafts/ptt-device.md) | Draft: a PTT footswitch that connects to the operator's client. |
+| [drafts/wattmeters.md](drafts/wattmeters.md) | Draft: the station's own power and SWR meters, with their SWR alarms. |
 | [examples/](examples/) | Real init bursts and manifests from the reference server, for five radios. |
 | [CHANGELOG.md](CHANGELOG.md) | Changes between drafts. |
 

@@ -466,6 +466,10 @@ Every change is refused with `tx_active` while this radio transmits (moving the 
 
 Decoding FT8, FT4 and similar modes in the server, beside the radio, with the decodes sent to clients as text (no audio needed), is a draft, not yet in 1.0: [drafts/data-modes.md](drafts/data-modes.md). A client offers it only where the manifest has `cap:data`.
 
+### 5.18 Station wattmeters (draft)
+
+Power and SWR meters of the station's own (directional couplers after the exciter, after an amplifier, at the antenna feed), read by the server and sent on the meter channel (§5.6) as `wm_<id>_fwd`, `_ref` and `_swr`, with each wattmeter's state, sensor, range and SWR alarm, are a draft, not yet in 1.0: [drafts/wattmeters.md](drafts/wattmeters.md). A client offers them only where the manifest has `cap:wm_list`.
+
 ## 6. Binary streams
 
 These are unchanged from the base spec, except for RX audio after `audio_codec:0,opus` (§5.1). Each RX_AUDIO block then carries one Opus packet (RFC 6716) as its payload, with `codec` = 1 (0 is PCM, as in base TCI), `channels` = 1, `sample_rate` the rate it decodes to, and `length` the samples it decodes to, as for PCM. The packet's size is the payload's: the message length less the 64-byte header. The reference server sends 40 ms packets at 24 kbit/s (voice, up to 8 kHz wide): about 40 kbit/s with the headers, against 0.2 Mbit/s for 12 kHz int16. Base clients never see Opus: they can't ask for it.
