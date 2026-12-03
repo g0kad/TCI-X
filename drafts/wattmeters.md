@@ -47,7 +47,7 @@ cap:wm.<id>.sensor,r,info,<kind>,…;          the sensors fitted, in order (§4
 cap:wm.<id>.alarm,r,bool;                    it has an SWR alarm
 cap:wm.<id>.alarm_reset,w,action;
 cap:wm.<id>.trip,rw,range,1.1,5.0,0.1,ratio; where the trip point can be set
-cap:wm.<id>.interlock,r,bool;                the server refuses key-ups while the alarm is on (§5)
+cap:wm.<id>.interlock,r,info,<bool>;        whether the server refuses key-ups while the alarm is on (§5)
 ```
 
 | Command | Form | Notes |
@@ -66,7 +66,7 @@ The settings a wattmeter keeps in its own memory (which sensor, average or PEP, 
 
 ## 5. TX interlock
 
-Where `cap:wm.<id>.interlock` is `true`, the server refuses `trx` and `tune` with `interlock` (§5.1) on every radio whose path includes the wattmeter while its alarm is on, with text saying so (`error:trx,interlock,SWR%20alarm%20on%20After%20the%20amplifier`). It's a software interlock: a wattmeter's own relay (where wired) acts at once, while the server sees the alarm only when it next reads the wattmeter. A server may unkey a radio when the alarm trips during an over, and says so with `error:trx,interlock,<why>` and the unkey.
+Where `cap:wm.<id>.interlock` says `true`, the server refuses `trx` and `tune` with `interlock` (§5.1) on every radio whose path includes the wattmeter while its alarm is on, with text saying so (`error:trx,interlock,SWR%20alarm%20on%20After%20the%20amplifier`). It's a software interlock: a wattmeter's own relay (where wired) acts at once, while the server sees the alarm only when it next reads the wattmeter. A server may unkey a radio when the alarm trips during an over, and says so with `error:trx,interlock,<why>` and the unkey.
 
 A server may also trip `wm_alarm` itself, from an SWR limit of its own, for a wattmeter that has no alarm; `alarm_reset` then clears the server's alarm.
 
@@ -82,7 +82,7 @@ cap:wm.station.sensor,r,info,hf_2k,hf_200;
 cap:wm.station.alarm,r,bool;
 cap:wm.station.alarm_reset,w,action;
 cap:wm.station.trip,w,range,1.1,5.0,0.1,ratio;
-cap:wm.station.interlock,r,bool;
+cap:wm.station.interlock,r,info,true;
 cap:wm.station.rate,r,info,40;
 cap:meter.wm_station_fwd,r,meter,w,0,2000;
 cap:meter.wm_station_ref,r,meter,w,0,2000;
