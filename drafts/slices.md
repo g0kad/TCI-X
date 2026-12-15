@@ -29,6 +29,7 @@ Base TCI numbers these slices as transceivers (`trx`), as ExpertSDR does, and so
   - **Off,** the slice sends no audio blocks and no S-meter reading, and costs the server nothing. It keeps its frequency, mode and settings, and takes changes to them.
   - **The radio's state,** as the slice is (§2): every client is told, base clients too (`rx_enable:<K>,false` in their greeting), changes are pushed to all of them, and changing it needs control of the radio (§4.4).
   - **Asking for its audio turns it on.** A base client that chooses an index (WSJT-X's RX2) sends no `rx_enable`, so `audio_start:<K>` for a slice that's off turns it on, and the server pushes `rx_enable:<K>,true` to everyone. This needs no control of the radio: it changes nothing another client hears or sees. Nothing turns a slice off but `rx_enable:<K>,false`; it stays on after its last listener goes (§2).
+  - **Not turned off under a listener.** A slice is shared (§2), so `rx_enable:<K>,false` while another connection has the slice's audio started (`audio_start:<K>`, or `audio_start:0` on the slice's own port, §5) is refused with a new `error` code, `in_use`, and the state is echoed unchanged: turning it off would silence that client. The sender's own audio doesn't count. So a client whose operator turns a slice off stops its own audio and sends `rx_enable:<K>,false`; refused with `in_use`, it has stopped listening and the slice stays on for whoever else is.
   - **trx 0 is always on:** it has no `cap:rx_enable` line, and `rx_enable:0,…` is refused with `unsupported`.
 - **One front end:** where the slices share one front end (one ADC, with its attenuator, its preamplifier or gain, and its overload flag, `rx_overload`), those controls are the radio's. They are listed for trx 0 only and act on every slice; `attenuator:<K>,…` for another index is refused as any command that index doesn't list.
 
@@ -107,5 +108,5 @@ A base client is told `trx_count:4`, each receiver's `vfo` and `modulation`, and
 
 ## 8. Open points
 
-- **New names for the main document.** `rx_waiting`, the `waiting` error code and `cap:tx_own` (§6) go into §5 when this draft does.
+- **New names for the main document.** `rx_waiting`, the `waiting` error code and `cap:tx_own` (§6), and the `in_use` error code (§3), go into §5 when this draft does.
 - **Split across slices:** receiving on one index and transmitting on another, as ExpertSDR's "RX2 to TX" does, is left out for now: each transceiver's own VFO A and B with `split_enable` covers what WSJT-X and loggers ask for. It can be added later if a client needs it.
