@@ -4,7 +4,7 @@
 
 ## 1. Why
 
-**One radio, one transmitter, several receivers.** An SDR can run several receivers at once in the same hardware: a FLEX-6400 has two slices, a FLEX-6600 four, and a Hermes Lite 2 or ANAN can cut up to eight receivers from its hardware. Each can be tuned anywhere the radio receives, with its own mode and audio, and any one of them can be the one the transmitter uses. This draft is about those **slices**.
+**One radio, one transmitter, several receivers.** An SDR can run several receivers at once in the same hardware: a FLEX-6400 has two slices, a FLEX-6600 four, a Hermes Lite 2 or ANAN can cut up to eight receivers from its hardware, and a direct-sampling receiver, whose ADC hears all of HF at once, has as many as its computer has time to tune. Each can be tuned anywhere the radio receives, with its own mode and audio, and any one of them can be the one the transmitter uses. This draft is about those **slices**.
 
 It isn't about several radios. A server that serves several radios gives each its own connection (its own port, its own `trx 0`), as the reference server does; nothing here changes that.
 
@@ -15,7 +15,7 @@ Base TCI numbers these slices as transceivers (`trx`), as ExpertSDR does, and so
 ## 2. On the wire
 
 - **Base clients too.** A server whose radio has N slices says `trx_count:N` to every client, base or TCI-X, and they take indices 0 to N−1.
-- **N is fixed at start.** A server chooses N when it starts and doesn't change it while clients are connected: base clients read `trx_count` once. (A FlexRadio's slices are also limited by its licence and taken by other clients such as SmartSDR, so its server chooses N with that in mind.) The Hermes Lite 2 server uses N = 8, and a later HL2 firmware may allow 12.
+- **N is fixed at start.** A server chooses N when it starts and doesn't change it while clients are connected: base clients read `trx_count` once. (A FlexRadio's slices are also limited by its licence and taken by other clients such as SmartSDR, so its server chooses N with that in mind.) The Hermes Lite 2 server uses N = 8, and a later HL2 firmware may allow 12. KADRAD's hub on an RX888 MkII uses N = 4 unless it's told another number, up to 8, with every slice but trx 0 off until wanted (§3).
 - **A slice** takes the same commands as trx 0, with its own index: it tunes (`vfo`, `dds`, `if`), has its own mode, filter and the rest of trx 0's receive settings, and its own audio (`audio_start:<trx>`, RX_AUDIO blocks with `receiver` = the index).
 - **One transmitter.** Keying index K (`trx:<K>,true`, `tune:<K>,true`) makes slice K the one the transmitter uses, if it isn't already (a FlexRadio's TX slice), and transmits on its frequency, with its mode and transmit settings. B14 applies across all the slices: while one client owns TX, a key-up on any index from another client is refused with `busy`. A slice that can't transmit says so (§3).
 - **Shared and lasting.** A slice is the radio's state, not the connection's. Two clients choosing the same index share that slice, as two clients share trx 0 today, and it stays as it was left after its last client goes. (The exception is a port where each connection has a transceiver of its own, §6.)
@@ -24,7 +24,13 @@ Base TCI numbers these slices as transceivers (`trx`), as ExpertSDR does, and so
 ## 3. Slices that differ
 
 - **Receive only:** `cap:trx<K>,r,info,receive_only`. It never transmits: `trx:<K>,true` and `tune:<K>,true` are refused with `unsupported`.
-- **Fewer commands:** `cap:trx<K>.<command>` lines, as in drafts/second-receiver.md, list what that index takes.
+- **Fewer commands:** `cap:trx<K>.<command>` lines, as in drafts/second-receiver.md, list what that index takes. A command for index K that K's lines don't list is refused with `unsupported` (a base client's is ignored); it is never done to trx 0 instead.
+- **Off until wanted:** a slice that costs the server work only while it runs, such as one cut from a direct-sampling receiver's capture, may be off until a client wants it. `cap:trx<K>.rx_enable,rw,bool` says index K has the switch, and `rx_enable:<K>,<bool>` sets and reports it. (Thetis's TCI server sends `rx_enable` for its receivers at connect, though the TCI 2.0 document doesn't list it.)
+  - **Off,** the slice sends no audio blocks and no S-meter reading, and costs the server nothing. It keeps its frequency, mode and settings, and takes changes to them.
+  - **The radio's state,** as the slice is (§2): every client is told, base clients too (`rx_enable:<K>,false` in their greeting), changes are pushed to all of them, and changing it needs control of the radio (§4.4).
+  - **Asking for its audio turns it on.** A base client that chooses an index (WSJT-X's RX2) sends no `rx_enable`, so `audio_start:<K>` for a slice that's off turns it on, and the server pushes `rx_enable:<K>,true` to everyone. This needs no control of the radio: it changes nothing another client hears or sees. Nothing turns a slice off but `rx_enable:<K>,false`; it stays on after its last listener goes (§2).
+  - **trx 0 is always on:** it has no `cap:rx_enable` line, and `rx_enable:0,…` is refused with `unsupported`.
+- **One front end:** where the slices share one front end (one ADC, with its attenuator, its preamplifier or gain, and its overload flag, `rx_overload`), those controls are the radio's. They are listed for trx 0 only and act on every slice; `attenuator:<K>,…` for another index is refused as any command that index doesn't list.
 
 ## 4. With a second receiver
 
@@ -70,6 +76,34 @@ vfo:2,0,3573000;
 ```
 
 A base client (WSJT-X choosing RX2) sees `trx_count:2`, uses trx 1 and never hears of trx 2.
+
+An RX888 MkII (a direct-sampling receiver with no transmitter) served as four receivers, the second as a TCI-X client is told of it; the third and fourth are the same:
+
+```
+trx_count:4;
+…
+cap:attenuator,rw,enum,0,3,6,10,15,20,25,30;
+cap:rf_gain,rw,range,0,100,1,pct;
+cap:rx_overload,r,bool;
+…
+cap:trx1,r,info,receive_only;
+cap:trx1.vfo,rw,range,10000,31000000,1,hz;
+cap:trx1.modulation,rw,enum,lsb,usb,digl,digu,cw,am;
+cap:trx1.audio_start,w,action;
+cap:trx1.audio_stop,w,action;
+cap:trx1.meter.s,r,meter,dbm,-127,-13;
+cap:trx1.agc_mode,rw,enum,fast,mid,slow;
+cap:trx1.rx_enable,rw,bool;
+cap:trx1.rx_filter_band,rw,range,50,9000,50,hz;
+…
+cap_end;
+…
+vfo:1,0,14200000;
+modulation:1,usb;
+rx_enable:1,false;
+```
+
+A base client is told `trx_count:4`, each receiver's `vfo` and `modulation`, and `rx_enable:1,false` to `rx_enable:3,false`. One that sends only `audio_start:1` is answered `audio_start:1;rx_enable:1,true;` and hears it.
 
 ## 8. Open points
 
