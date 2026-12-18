@@ -434,7 +434,7 @@ The panadapter stream is a draft, not yet in 1.0: [drafts/spectrum.md](drafts/sp
 
 ### 5.16 Antenna controller
 
-A tunable antenna's controller, such as a SteppIR's, which moves the antenna's elements to resonate at a frequency, and which the server reads and commands through the controller's own port (or a program that owns that port). The controller may also follow the radio by itself, through its own transceiver interface: a server sees those moves when it next reads the controller.
+A tunable antenna's controller, such as a SteppIR's, which moves the antenna's elements to resonate at a frequency, and which the server reads and commands through the controller's own port (or a program that owns that port). The controller may also follow the radio by itself, through its own transceiver interface: a server sees those moves when it next reads the controller. Or the server may follow the radio for it, tuning the controller to the radio's TX frequency itself (for a controller not wired to the radio, or kept from following it, such as below a frequency its elements can't be trusted at).
 
 A server that's set up with one announces it in the manifest, and keeps the announcement while the controller isn't answering:
 
@@ -445,7 +445,7 @@ cap:ant_freq,r,info;
 cap:ant_busy,r,bool;
 cap:ant_direction,rw,enum,normal,180,bidir;        the directions this antenna has (a SteppIR vertical adds 3/4)
 cap:ant_tune,w,range,3400000,60000000,10,Hz;
-cap:ant_autotrack,w,bool;
+cap:ant_autotrack,w,bool;                          or rw, where the server knows (below)
 cap:ant_home,w,action;
 cap:ant_calibrate,w,action;
 ```
@@ -454,10 +454,10 @@ cap:ant_calibrate,w,action;
 |---|---|---|
 | `ant_state` | `ant_state:<state>;` | Server → client, as `amp_state` (§5.13). While it isn't `connected`, a client shows the antenna's frequency and direction as unavailable. |
 | `ant_freq` | `ant_freq:<hz>;` | Read-only. The frequency the elements are set for, pushed when it changes; empty when the elements are home (retracted). |
-| `ant_busy` | `ant_busy:<bool>;` | Read-only. The elements are moving, or about to (a command on its way, or a short settling time after one). While it's `true` the server refuses `trx` and `tune` on any radio whose transmit path includes this antenna, with `interlock` and a text saying the antenna is moving. It's a software interlock, not a hardware one: the controller's own moves, following the radio, are seen only at the server's reading rate. |
+| `ant_busy` | `ant_busy:<bool>;` | Read-only. The elements are moving, or about to (a command on its way, a short settling time after one, or a retune of the server's own that's due because the radio moved). While it's `true` the server refuses `trx` and `tune` on any radio whose transmit path includes this antenna, with `interlock` and a text saying the antenna is moving. It's a software interlock, not a hardware one: the controller's own moves, following the radio, are seen only at the server's reading rate. |
 | `ant_direction` | `ant_direction:<dir>;` | The direction pattern: `normal`, `180` (reversed), `bidir`, and `3/4` on a vertical that has it, from the cap line. Setting it moves the elements at their current frequency; refused while they're home. |
 | `ant_tune` | `ant_tune:<hz>;` | Write-only. Move the elements for a frequency, in the current direction; the `ant_busy` and `ant_freq` pushes are the answer. A client that wants the antenna on the radio's frequency sends that frequency. |
-| `ant_autotrack` | `ant_autotrack:<bool>;` | Write-only, where announced: the controller follows the radio's frequency by itself, or stops following it. A controller that can't report this has no state to push, so a client offers on and off and shows no state (as `cap:atu,w,bool`, §5.5). |
+| `ant_autotrack` | `ant_autotrack:<bool>;` | Where announced: the antenna follows the radio's frequency, or stops following it. With `cap:ant_autotrack,w,bool` the controller does the following and can't report whether it is, so there's no state to push: a client offers on and off and shows no state (as `cap:atu,w,bool`, §5.5). With `cap:ant_autotrack,rw,bool` the server knows, typically because it does the following itself: it pushes the state at connect and on change, and a client shows it. A server that follows the radio retunes only once the radio's TX frequency has settled and the elements are still, never while the radio transmits, and holds TX up (`ant_busy`) from when a retune is due until it's done. |
 | `ant_home` | `ant_home;` | Action: retract the elements (before the controller is switched off, or in high wind). |
 | `ant_calibrate` | `ant_calibrate;` | Action: home the elements and count them out again, after the controller lost power while they moved. Refused with `ant_busy` true. |
 
