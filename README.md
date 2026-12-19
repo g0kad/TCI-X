@@ -29,6 +29,7 @@ TCI is a good transport: one WebSocket carrying text commands and binary audio, 
 | [drafts/eq.md](drafts/eq.md) | Draft: RX and TX equalisers. |
 | [drafts/second-receiver.md](drafts/second-receiver.md) | Draft: a receive-only second receiver as trx 1, for TCI-X clients. |
 | [drafts/slices.md](drafts/slices.md) | Draft: several slices (receivers) in one radio with one transmitter, by trx index, for base clients too. |
+| [drafts/twin-receivers.md](drafts/twin-receivers.md) | Draft: two receivers of one radio as equals (the IC-7110's Main and Sub, the FTX-1's sides): which is selected, which transmits. |
 | [drafts/ptt-device.md](drafts/ptt-device.md) | Draft: a PTT footswitch that connects to the operator's client. |
 | [drafts/wattmeters.md](drafts/wattmeters.md) | Draft: the station's own power and SWR meters, with their SWR alarms. |
 | [drafts/nr-method.md](drafts/nr-method.md) | Draft: choosing which noise reduction method a receiver's NR uses. |
