@@ -325,11 +325,13 @@ Settings the radio keeps per mode, or per preset, in its menus: the operator set
 
 ### 5.12 Scan
 
-The radio's own scans. Radios can't report whether one is running, so these are write-only (`w`), and a client shouldn't show a scan as running from its own request alone: the frequency moving is what shows it.
+The radio's own scans. Most radios can't report whether one is running, so these are write-only (`w`), and a client shouldn't show a scan as running from its own request alone: the frequency moving is what shows it.
+
+A server that knows whether its scan is running (because it runs the scan itself, or the radio reports it) marks `scan` `rw`. It sends `scan:<trx>,<kind>` or `scan:<trx>,stop` in the initial state, and pushes `scan:<trx>,<kind>` when a scan starts and `scan:<trx>,stop` when it stops, to every client of that transceiver, whoever started or stopped it and whatever stopped it (a retune, a key-up, the client that started it leaving). A client then shows a scan as running from those pushes, and from nothing else.
 
 | Command | Form | Notes |
 |---|---|---|
-| `scan` | `scan:<trx>,<kind>;` | Start a scan, or `stop`. Kinds from `cap:scan,w,enum,stop,…`: `programmed` (between the radio's programmed edges), `delta_f` (around the frequency, ± `scan_span`), `fine_programmed`, `fine_delta_f` (slowing on a signal), `memory`, `select_memory`, `mode_select` (memories in the current mode). The radio may refuse one it can't run now (no edges set, not in memory mode) with `error:scan,radio`. |
+| `scan` | `scan:<trx>,<kind>;` | Start a scan, or `stop`. Kinds from `cap:scan,w,enum,stop,…` (`rw` where the server reports it, above): `programmed` (between the radio's programmed edges), `delta_f` (around the frequency, ± `scan_span`), `fine_programmed`, `fine_delta_f` (slowing on a signal), `memory`, `select_memory`, `mode_select` (memories in the current mode). The radio may refuse one it can't run now (no edges set, not in memory mode) with `error:scan,radio`. |
 | `scan_span` | `scan_span:<trx>,<khz>;` | The ΔF scan's half-width, from `cap:scan_span,w,enum,5,10,20,50,100,500,1000`. |
 | `scan_resume` | `scan_resume:<trx>,<bool>;` | Whether a scan resumes after stopping on a signal. |
 
