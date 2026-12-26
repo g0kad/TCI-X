@@ -54,7 +54,7 @@ Each receiver's audio is its own stream: `audio_start:0` and `audio_start:1`, as
 cap:twin,r,info,0,1;
 cap:rx_select,rw,enum,0,1;
 cap:tx_trx,r,enum,0,1;
-cap:rx_exchange,w,action;
+cap:rx_exchange,rw,action;
 cap:trx1,r,info;
 cap:trx1.vfo,rw,range,30000,470000000,1,hz;
 cap:trx1.modulation,rw,enum,lsb,usb,am,cw,cwr,rtty,rttyr,nfm,wfm,dv;
@@ -74,7 +74,7 @@ rx_select:0;
 tx_trx:0;
 ```
 
-The operator touches the 2 m readout: the client sends `rx_select:1`, and the radio's panel now shows the Sub selected. To transmit on 2 m the client sends `rx_exchange:0`: then `vfo:0,0,145625000`, `vfo:1,0,7074000` and so on are pushed, and `tx_trx` stays 0.
+The operator touches the 2 m readout: the client sends `rx_select:1`, and the radio's panel now shows the Sub selected. To transmit on 2 m the client sends `rx_exchange:0`: then `rx_exchange:0` (the exchange is done), `vfo:0,0,145625000`, `vfo:1,0,7074000` and so on are pushed, and `tx_trx` stays 0. The same lines come when the operator exchanges the two on the radio itself (the IC-7110's M/S key held).
 
 ## 4. Example: the FTX-1
 
@@ -92,5 +92,5 @@ SUB selected on the radio, the transmitter on MAIN.
 ## 5. Open points
 
 - More than two equals (a radio with three bands): the lines take any indexes, but no such radio is in hand.
-- Settings the radio keeps per band rather than per receiver: after `rx_exchange` they travel with the band, which the pushed state shows.
+- Settings the radio keeps per band rather than per receiver: after `rx_exchange` they travel with the band, which the pushed state shows. What a client keeps per band (its level in a mix) travels on the server's `rx_exchange` push ([§5.2](../TCI-X.md)).
 - Whether a client may choose `tx_trx` on the FTX-1 is the station's decision (its SPA-1), not the protocol's.
